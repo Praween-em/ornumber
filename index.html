@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Knowing Our Numbers — Interactive Module (Class 6)</title>
+<style>
+  :root{
+    --bg:#071225; --card:#071426; --accent:#7dd3fc; --muted:#9fb3c7; --glass: rgba(255,255,255,0.03);
+    --success: #22c55e; --danger:#ef4444; --ui-bg: rgba(255,255,255,0.02);
+    --max-width:1200px;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,var(--bg), #041022 120%);
+    color:#e6eef8;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:18px;
+  }
+
+  /* container to center content on large screens */
+  .app {
+    width:100%;
+    max-width:var(--max-width);
+    display:flex;
+    gap:18px;
+    align-items:stretch;
+  }
+
+  /* SIDEBAR */
+  .sidebar{
+    width:300px;
+    min-width:260px;
+    background:linear-gradient(180deg,var(--ui-bg), rgba(255,255,255,0.01));
+    padding:20px;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,0.03);
+    backdrop-filter: blur(6px);
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    transition: transform 280ms cubic-bezier(.2,.9,.2,1), opacity 200ms;
+  }
+  .sidebar.hidden {
+    transform: translateX(-110%);
+    opacity:0;
+    pointer-events:none;
+  }
+  .brand{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+  .brand .logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#60a5fa);display:grid;place-items:center;color:#04203a;font-weight:800;font-size:20px}
+  h1{font-size:20px;margin:0}
+  p.lead{color:var(--muted);margin:6px 0 8px;font-size:14px}
+
+  .checkpoints{display:flex;flex-direction:column;gap:10px;overflow:auto;padding-right:6px}
+  .cp{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;background:var(--glass);cursor:pointer;border:1px solid rgba(255,255,255,0.02);transition:transform 140ms, box-shadow 140ms}
+  .cp:hover{transform:translateY(-2px)}
+  .cp.active{outline:2px solid rgba(125,211,252,0.12);box-shadow:0 10px 30px rgba(3,7,15,0.6)}
+  .cp .idx{width:40px;height:40px;border-radius:10px;background:linear-gradient(180deg,#041428,#072034);display:grid;place-items:center;font-weight:800;font-size:15px}
+  .cp b{font-size:15px}
+  .cp .small{font-size:12px;color:var(--muted)}
+
+  .progress{height:12px;background:rgba(255,255,255,0.03);border-radius:999px;margin-top:10px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa);width:0%;transition:width 300ms ease}
+
+  .sidebar .meta{margin-top:10px;color:var(--muted);font-size:13px}
+
+  /* MAIN */
+  main{
+    flex:1;
+    background: transparent;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    margin-bottom:10px;
+  }
+  .topbar .meta{color:var(--muted);font-size:14px}
+  #paneTitle{font-size:22px;margin:0}
+
+  section#content{
+    flex:1;
+    overflow:auto;
+    padding:18px;
+    border-radius:12px;
+    /* subtle inner card */
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+    border:1px solid rgba(255,255,255,0.02);
+  }
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);
+    min-height:180px;margin-bottom:18px;
+  }
+  h2{font-size:18px;margin:0 0 8px}
+  .muted{color:var(--muted);font-size:14px}
+  .small{font-size:13px;color:var(--muted)}
+
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button.btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 14px;border-radius:10px;color:inherit;cursor:pointer;font-size:14px}
+  button.primary{background:linear-gradient(90deg,var(--accent),#60a5fa);color:#012a36;border:0;font-weight:700}
+  .number-display{font-weight:900;font-size:34px;letter-spacing:0.6px}
+  .digits{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .digit{padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.02);cursor:pointer;border:1px solid rgba(255,255,255,0.03);font-weight:700}
+  .slot{min-width:64px;min-height:46px;border-radius:10px;border:2px dashed rgba(255,255,255,0.04);display:grid;place-items:center;background:rgba(255,255,255,0.01);font-weight:800}
+  .highlight{outline:3px solid rgba(125,211,252,0.16);border-radius:10px}
+  .toast{position:fixed;right:22px;bottom:22px;background:#022033;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);z-index:9999}
+  .place-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .pv-bubble{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.02);font-weight:700}
+  input[type="range"]{width:100%}
+  .calc-step{font-family:monospace;background:rgba(0,0,0,0.22);padding:10px;border-radius:10px;margin-top:12px}
+  .muted.small{font-size:13px}
+  /* mobile layout */
+  .mobile-toggle{
+    display:none;
+    position:fixed;
+    left:18px;
+    top:18px;
+    z-index:999;
+    background:linear-gradient(90deg,var(--accent),#60a5fa);
+    color:#012a36;border-radius:10px;padding:10px 12px;border:0;box-shadow:0 6px 22px rgba(0,0,0,0.4);
+    cursor:pointer;font-weight:800;
+  }
+
+  @media (max-width:920px){
+    .sidebar{position:fixed;left:18px;top:18px;bottom:18px;z-index:40;max-width:84%;width:320px}
+    .mobile-toggle{display:block}
+    body{padding:0;background:var(--bg)}
+    .app{padding:18px}
+    /* increase main contrast for mobile */
+    section#content{padding:16px}
+  }
+
+  @media (max-width:520px){
+    .sidebar{width:86%;min-width:unset}
+    :root{--max-width:100%}
+    .brand .logo{width:46px;height:46px}
+    .number-display{font-size:30px}
+    h2{font-size:17px}
+  }
+
+</style>
+</head>
+<body>
+  <button class="mobile-toggle" id="mobileToggle">☰</button>
+  <div class="app" role="application" aria-label="Knowing Our Numbers app">
+    <aside class="sidebar" id="sidebar" aria-label="Navigation">
+      <div class="brand">
+        <div class="logo">N</div>
+        <div>
+          <h1>Knowing Our Numbers</h1>
+          <p class="lead small">Interactive Class 6 — simulations + sound</p>
+        </div>
+      </div>
+
+      <div class="checkpoints" id="nav" role="navigation" aria-label="Checkpoints">
+        <div class="cp active" data-target="cmp"><div class="idx">1</div><div><b>Compare Numbers</b><div class="small">>, &lt;, =</div></div></div>
+        <div class="cp" data-target="digit"><div class="idx">2</div><div><b>Digit Builder</b><div class="small">Form largest / smallest</div></div></div>
+        <div class="cp" data-target="pv"><div class="idx">3</div><div><b>Place Value Explorer</b><div class="small">Indian / International</div></div></div>
+        <div class="cp" data-target="est"><div class="idx">4</div><div><b>Estimation Rounder</b><div class="small">Round off</div></div></div>
+        <div class="cp" data-target="op"><div class="idx">5</div><div><b>Operation Machine</b><div class="small">+ - × ÷</div></div></div>
+      </div>
+
+      <div>
+        <div class="small muted">Progress</div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="module progress"><i id="progressBar" style="width:14%"></i></div>
+      </div>
+
+      <div class="meta small muted">Tip: click a checkpoint to open it. Sounds give feedback.</div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <div class="small muted">Class 6 • NCERT — Chapter: Knowing Our Numbers</div>
+          <h2 id="paneTitle">Compare Numbers</h2>
+        </div>
+        <div class="small muted" id="status">Checkpoint 1</div>
+      </div>
+
+      <section id="content" tabindex="0" aria-live="polite">
+        <!-- Compare Numbers -->
+        <div class="card" id="cmp" role="region" aria-label="Compare Numbers">
+          <h2>Compare Numbers</h2>
+          <div class="muted small">Choose the correct relation between two numbers.</div>
+
+          <div style="display:flex;align-items:center;gap:18px;margin-top:14px;flex-wrap:wrap">
+            <div style="flex:1">
+              <div class="number-display" id="cmpA">0</div>
+              <div class="small muted">Number A</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+              <div class="controls" role="group" aria-label="choose relation">
+                <button class="btn" id="cmpGt">&gt;</button>
+                <button class="btn" id="cmpLt">&lt;</button>
+                <button class="btn" id="cmpEq">=</button>
+              </div>
+              <button class="btn" id="cmpReveal">New</button>
+            </div>
+            <div style="flex:1">
+              <div class="number-display" id="cmpB">0</div>
+              <div class="small muted">Number B</div>
+            </div>
+          </div>
+
+          <div id="cmpFeedback" class="small" style="margin-top:12px;color:var(--muted)"></div>
+        </div>
+
+        <!-- Digit Builder -->
+        <div class="card" id="digit" style="display:none" role="region" aria-label="Digit Builder">
+          <h2>Digit Builder</h2>
+          <div class="muted small">Arrange digits to form the largest or smallest possible number.</div>
+
+          <div style="display:flex;gap:16px;margin-top:14px;align-items:flex-start;flex-wrap:wrap">
+            <div style="flex:1;min-width:260px">
+              <div class="small">Available digits (drag)</div>
+              <div class="digits" id="digitPool" aria-live="polite" style="margin-top:10px"></div>
+              <div style="margin-top:12px">
+                <button class="btn" id="shuffleDigits">Shuffle</button>
+                <button class="btn primary" id="askLargest">Make Largest (hint)</button>
+                <button class="btn" id="askSmallest">Make Smallest (hint)</button>
+              </div>
+            </div>
+            <div style="flex:1;min-width:260px">
+              <div class="small">Slots (drop digits)</div>
+              <div id="slots" style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;"></div>
+              <div style="margin-top:10px" class="small muted">Drop digits into slots, then press "Check".</div>
+              <div style="margin-top:10px">
+                <button class="btn primary" id="checkDigits">Check</button>
+                <button class="btn" id="resetDigits">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="digitFeedback" class="small" style="margin-top:12px;color:var(--muted)"></div>
+        </div>
+
+        <!-- Place Value Explorer -->
+        <div class="card" id="pv" style="display:none" role="region" aria-label="Place Value Explorer">
+          <h2>Place Value Explorer</h2>
+          <div class="muted small">Click any digit to reveal its place value. Toggle Indian/International system.</div>
+
+          <div style="margin-top:12px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+            <div>
+              <div class="number-display" id="pvNumber">56,78,903</div>
+              <div class="small muted">Click a digit</div>
+              <div class="place-row" style="margin-top:10px">
+                <button class="btn" id="pvToggle">Switch to International</button>
+                <button class="btn" id="pvRandom">Random</button>
+              </div>
+            </div>
+            <div style="flex:1;min-width:200px">
+              <div id="pvExplain" class="small muted">Place value explanation appears here.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estimation Rounder -->
+        <div class="card" id="est" style="display:none" role="region" aria-label="Estimation Rounder">
+          <h2>Estimation Rounder</h2>
+          <div class="muted small">Move slider to test rounding, or apply rounding with the button.</div>
+
+          <div style="margin-top:12px;display:grid;grid-template-columns:1fr 220px;gap:12px;align-items:center">
+            <div>
+              <div class="number-display" id="estNumber">48739</div>
+              <div style="margin-top:8px" class="small">Round to nearest:
+                <select id="roundTo" style="margin-left:8px;padding:8px;border-radius:8px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.04)">
+                  <option value="10">10</option>
+                  <option value="100">100</option>
+                  <option value="1000" selected>1000</option>
+                  <option value="10000">10000</option>
+                </select>
+              </div>
+              <div style="margin-top:10px">
+                <input id="estSlider" type="range" min="-1" max="1" step="0.001" value="0" aria-label="Estimation closeness slider">
+              </div>
+              <div id="estExplain" class="small muted" style="margin-top:10px"></div>
+            </div>
+
+            <div>
+              <div class="small">Controls</div>
+              <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
+                <button class="btn" id="estRandom">Random Number</button>
+                <button class="btn primary" id="applyRound">Apply Round</button>
+              </div>
+              <div class="muted small" style="margin-top:12px">Slider simulates closeness — press "Apply Round" to snap to the rounded value.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Operation Machine -->
+        <div class="card" id="op" style="display:none" role="region" aria-label="Operation Machine">
+          <h2>Operation Machine</h2>
+          <div class="muted small">Enter two numbers (up to 7 digits) and choose an operation. Watch the step-by-step result.</div>
+
+          <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;align-items:center">
+            <input id="opA" class="digit" type="number" inputmode="numeric" placeholder="12345" style="min-width:160px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit">
+            <select id="opType" style="padding:10px;border-radius:8px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.03)">
+              <option value="+">+</option>
+              <option value="-">-</option>
+              <option value="*">×</option>
+              <option value="/">÷</option>
+            </select>
+            <input id="opB" class="digit" type="number" inputmode="numeric" placeholder="67" style="min-width:160px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit">
+            <button class="btn primary" id="computeOp">Compute</button>
+          </div>
+
+          <div id="opSteps" class="calc-step small" aria-live="polite" style="min-height:60px">Steps will appear here.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" style="display:none"></div>
+
+<script>
+/* ========== Sound engine (unchanged) ========== */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+const ctx = new AudioCtx();
+
+function playTone(freq=440, time=0.08, type='sine', gain=0.12){
+  try {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + time);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + time + 0.02);
+  } catch(e){ /* audio policy */ }
+}
+function playDing(){ playTone(880,0.12,'sine',0.12); playTone(1320,0.08,'sine',0.06); }
+function playBuzz(){ playTone(150,0.18,'sawtooth',0.18); }
+function playClick(){ playTone(1000,0.04,'square',0.06); }
+function playSnap(){ playTone(1200,0.05,'triangle',0.08); }
+function playApplause(){ playTone(520,0.12,'sine',0.06); setTimeout(()=>playTone(640,0.12,'sine',0.05),40); setTimeout(()=>playTone(760,0.12,'sine',0.04),80); }
+
+/* ========== Helpers ========== */
+const toast = document.getElementById('toast');
+let toastTimer;
+function showToast(text, ok=true){
+  clearTimeout(toastTimer);
+  toast.style.display = 'block';
+  toast.style.borderLeft = ok ? '4px solid var(--success)' : '4px solid var(--danger)';
+  toast.textContent = text;
+  if(ok) playDing(); else playBuzz();
+  toastTimer = setTimeout(()=> toast.style.display = 'none', 2500);
+}
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+/* ========== Navigation, sidebar toggle, progress ========== */
+const panes = ['cmp','digit','pv','est','op'];
+const navItems = document.querySelectorAll('.cp');
+const progressBar = document.getElementById('progressBar');
+const paneTitle = document.getElementById('paneTitle');
+const status = document.getElementById('status');
+const sidebar = document.getElementById('sidebar');
+const mobileToggle = document.getElementById('mobileToggle');
+const content = document.getElementById('content');
+
+function showPane(id, focus=true){
+  panes.forEach(p=>{
+    const el = document.getElementById(p);
+    if(!el) return;
+    el.style.display = (p===id ? 'block' : 'none');
+  });
+  navItems.forEach(n=> n.classList.toggle('active', n.dataset.target === id));
+  const titleEl = document.querySelector(`.cp[data-target="${id}"] b`);
+  paneTitle.textContent = titleEl ? titleEl.textContent : 'Module';
+  status.textContent = `Checkpoint ${panes.indexOf(id) + 1}`;
+  if (focus) {
+    // scroll top of content to show the card
+    content.scrollTop = 0;
+  }
+  updateProgress();
+  // hide sidebar on mobile after selection
+  if(window.innerWidth <= 920 && !sidebar.classList.contains('hidden')){
+    sidebar.classList.add('hidden');
+  }
+}
+
+/* click on checkpoint in sidebar */
+document.getElementById('nav').addEventListener('click', e=>{
+  const cp = e.target.closest('.cp');
+  if(cp) showPane(cp.dataset.target);
+});
+
+/* mobile toggle */
+mobileToggle.addEventListener('click', ()=>{
+  sidebar.classList.toggle('hidden');
+  // ensure audio context resumes on user gesture
+  if(ctx.state === 'suspended') ctx.resume();
+});
+
+/* show sidebar by default on wide screens, hidden on small */
+function adaptSidebar(){
+  if(window.innerWidth <= 920){
+    sidebar.classList.add('hidden');
+  } else {
+    sidebar.classList.remove('hidden');
+  }
+}
+window.addEventListener('resize', adaptSidebar);
+adaptSidebar();
+
+/* Progress update — based on completed checkpoints in localStorage */
+function updateProgress(){
+  const completed = panes.reduce((acc,p)=>{
+    return acc + (localStorage.getItem('complete_' + p) === '1' ? 1 : 0);
+  }, 0);
+  const pct = Math.round((completed / panes.length) * 100);
+  const el = document.getElementById('progressBar');
+  el.style.width = pct + '%';
+}
+
+/* show initial pane */
+showPane('cmp', false);
+
+/* ========== Compare Numbers (unchanged logic) ========== */
+let cmpA = 0, cmpB = 0;
+const cmpAEl = document.getElementById('cmpA'), cmpBEl = document.getElementById('cmpB'), cmpFeedback = document.getElementById('cmpFeedback');
+
+function newCompare(){
+  const len = Math.random() < 0.5 ? 3 + Math.floor(Math.random()*4) : 6 + Math.floor(Math.random()*2);
+  const a = Math.floor(Math.random() * Math.pow(10,len));
+  const b = Math.floor(Math.random() * Math.pow(10,len));
+  cmpA = a; cmpB = b;
+  cmpAEl.textContent = a.toLocaleString('en-IN');
+  cmpBEl.textContent = b.toLocaleString('en-IN');
+  cmpFeedback.textContent = '';
+}
+document.getElementById('cmpReveal').addEventListener('click', ()=>{ newCompare(); playClick(); });
+
+document.getElementById('cmpGt').addEventListener('click', ()=> handleComp('>'));
+document.getElementById('cmpLt').addEventListener('click', ()=> handleComp('<'));
+document.getElementById('cmpEq').addEventListener('click', ()=> handleComp('='));
+
+function handleComp(choice){
+  const correct = cmpA > cmpB ? '>' : (cmpA < cmpB ? '<' : '=');
+  if(choice === correct){
+    cmpFeedback.style.color = 'var(--success)';
+    cmpFeedback.textContent = `Correct — ${cmpA.toLocaleString()} ${correct} ${cmpB.toLocaleString()}`;
+    playDing();
+    localStorage.setItem('complete_cmp','1');
+  } else {
+    cmpFeedback.style.color = 'var(--danger)';
+    cmpFeedback.textContent = `Try again — the correct relation is ${correct}`;
+    playBuzz();
+  }
+  updateProgress();
+}
+
+/* ========== Digit Builder (unchanged logic) ========== */
+const digitPool = document.getElementById('digitPool');
+const slotsEl = document.getElementById('slots');
+const digitsArr = [];
+
+function generateDigits(){
+  digitsArr.length = 0;
+  const n = 4 + Math.floor(Math.random()*3);
+  for(let i=0;i<n;i++){ digitsArr.push(Math.floor(Math.random()*9)+1); }
+}
+function renderDigits(){
+  digitPool.innerHTML = '';
+  digitsArr.forEach((d,i)=>{
+    const btn = document.createElement('div');
+    btn.className='digit';
+    btn.textContent = d;
+    btn.draggable = true;
+    btn.dataset.index = i;
+    btn.addEventListener('dragstart', e=>{
+      e.dataTransfer.setData('text/plain', e.target.dataset.index);
+      setTimeout(()=> e.target.style.opacity = 0.5, 0);
+      playClick();
+    });
+    btn.addEventListener('dragend', e=> e.target.style.opacity = 1);
+    digitPool.appendChild(btn);
+  });
+
+  slotsEl.innerHTML = '';
+  for(let i=0;i<digitsArr.length;i++){
+    const s = document.createElement('div');
+    s.className='slot';
+    s.dataset.pos = i;
+    s.addEventListener('dragover', e=> e.preventDefault());
+    s.addEventListener('drop', e=>{
+      e.preventDefault();
+      const idx = e.dataTransfer.getData('text/plain');
+      const d = digitsArr[idx];
+      if(!s.dataset.val){
+        s.dataset.val = d;
+        s.textContent = d;
+        const el = digitPool.querySelector(`[data-index="${idx}"]`);
+        if(el) el.remove();
+        playSnap();
+      } else {
+        showToast('Slot already filled', false);
+        playBuzz();
+      }
+    });
+    slotsEl.appendChild(s);
+  }
+  document.getElementById('digitFeedback').textContent = '';
+}
+
+document.getElementById('shuffleDigits').addEventListener('click', ()=>{ generateDigits(); renderDigits(); playClick(); });
+document.getElementById('resetDigits').addEventListener('click', ()=>{ generateDigits(); renderDigits(); playClick(); });
+
+document.getElementById('askLargest').addEventListener('click', ()=>{
+  const hint = [...digitsArr].sort((a,b)=>b-a).join('');
+  showToast('Hint: largest sequence ' + hint, true);
+});
+document.getElementById('askSmallest').addEventListener('click', ()=>{
+  const hint = [...digitsArr].sort((a,b)=>a-b).join('');
+  showToast('Hint: smallest sequence ' + hint, true);
+});
+
+document.getElementById('checkDigits').addEventListener('click', ()=>{
+  const slotNodes = slotsEl.querySelectorAll('.slot');
+  let val = '';
+  let ok = true;
+  slotNodes.forEach(s=>{
+    if(s.dataset.val) val += s.dataset.val;
+    else ok = false;
+  });
+  if(!ok){ showToast('Fill all slots first', false); playBuzz(); return; }
+  const digits = Array.from(val).map(Number);
+  const largest = [...digits].sort((a,b)=>b-a).join('');
+  const smallest = [...digits].sort((a,b)=>a-b).join('');
+  if(val === largest){
+    document.getElementById('digitFeedback').style.color = 'var(--success)';
+    document.getElementById('digitFeedback').textContent = `${val} is the largest arrangement. Good!`;
+    playDing();
+    localStorage.setItem('complete_digit','1');
+  } else if(val === smallest){
+    document.getElementById('digitFeedback').style.color = 'var(--success)';
+    document.getElementById('digitFeedback').textContent = `${val} is the smallest arrangement. Good!`;
+    playDing();
+    localStorage.setItem('complete_digit','1');
+  } else {
+    document.getElementById('digitFeedback').style.color = 'var(--danger)';
+    document.getElementById('digitFeedback').textContent = `${val} is OK — try arranging to make it the largest or smallest.`;
+    playBuzz();
+  }
+  updateProgress();
+});
+
+/* ========== Place Value Explorer (unchanged logic) ========== */
+let pvNum = 5678903;
+let pvMode = 'IN'; // IN or INT
+const pvNumberEl = document.getElementById('pvNumber'), pvExplain = document.getElementById('pvExplain');
+
+function fmtIndian(n){ return n.toLocaleString('en-IN'); }
+function fmtInternational(n){ return n.toLocaleString('en-US'); }
+
+function renderPV(){
+  pvNumberEl.innerHTML = '';
+  const s = (pvMode==='IN') ? fmtIndian(pvNum) : fmtInternational(pvNum);
+  const plain = s.split('');
+  plain.forEach(ch=>{
+    if(/\d/.test(ch)){
+      const span = document.createElement('span');
+      span.textContent = ch;
+      span.className = 'pv-digit';
+      span.style.cursor = 'pointer';
+      span.style.padding = '6px 8px';
+      span.style.borderRadius = '8px';
+      span.addEventListener('click', ()=> showPVInfo(ch, pvNum.toString(), span));
+      pvNumberEl.appendChild(span);
+    } else {
+      const sep = document.createElement('span'); sep.textContent = ch; sep.style.opacity = 0.6; sep.style.margin = '0 2px';
+      pvNumberEl.appendChild(sep);
+    }
+  });
+  pvExplain.textContent = 'Click a digit to view its place value.';
+}
+
+function showPVInfo(digit, fullStr, el){
+  const allDigits = Array.from(pvNumberEl.querySelectorAll('.pv-digit'));
+  const idx = allDigits.indexOf(el);
+  const raw = pvNum.toString();
+  const pos = idx; // 0-based from left
+  const placeFromRight = raw.length - 1 - pos;
+  const placeNameIN = ['ones','tens','hundreds','thousands','ten-thousands','lakhs','ten-lakhs','crores','ten-crores'];
+  const placeNameINT = ['ones','tens','hundreds','thousands','ten-thousands','hundred-thousands','millions','ten-millions','hundred-millions'];
+  const placeVal = Math.pow(10, placeFromRight);
+  const placeName = (pvMode==='IN') ? (placeNameIN[placeFromRight] || 'place') : (placeNameINT[placeFromRight] || 'place');
+  pvExplain.innerHTML = `<b>Digit:</b> ${digit} — <b>Place:</b> ${placeName} — <b>Value:</b> ${ (digit * placeVal).toLocaleString() }`;
+  el.classList.add('highlight');
+  setTimeout(()=> el.classList.remove('highlight'), 900);
+  playClick();
+  localStorage.setItem('complete_pv','1');
+  updateProgress();
+}
+
+document.getElementById('pvToggle').addEventListener('click', ()=>{
+  pvMode = (pvMode==='IN' ? 'INT' : 'IN');
+  document.getElementById('pvToggle').textContent = (pvMode==='IN' ? 'Switch to International' : 'Switch to Indian');
+  renderPV(); playClick();
+});
+document.getElementById('pvRandom').addEventListener('click', ()=>{
+  pvNum = Math.floor(Math.random()*90000000) + 10000;
+  renderPV(); playSnap();
+});
+
+/* ========== Estimation Rounder (complete + polished) ========== */
+let estNum = 48739;
+const estNumberEl = document.getElementById('estNumber');
+const estExplain = document.getElementById('estExplain');
+const estSlider = document.getElementById('estSlider');
+const roundTo = document.getElementById('roundTo');
+
+function renderEst(){
+  estNumberEl.textContent = estNum.toLocaleString('en-IN');
+  estExplain.textContent = 'Use slider to simulate closeness; click "Apply Round" to snap.';
+  estSlider.value = 0;
+}
+document.getElementById('estRandom').addEventListener('click', ()=>{ estNum = Math.floor(Math.random()*999999) + 10; renderEst(); playClick(); });
+
+/* slider simulates closeness: show preview of rounded value as slider moves */
+estSlider.addEventListener('input', ()=>{
+  const r = Number(roundTo.value);
+  const factor = Number(estSlider.value); // -1..1 but not used numerically here; we'll compute distance
+  // compute difference to lower and upper
+  const lower = Math.floor(estNum / r) * r;
+  const upper = Math.ceil(estNum / r) * r;
+  // find which is closer
+  const distLower = Math.abs(estNum - lower);
+  const distUpper = Math.abs(upper - estNum);
+  const preview = (distLower <= distUpper) ? lower : upper;
+  estExplain.textContent = `Preview: ${estNum.toLocaleString()} → ${preview.toLocaleString()} (nearest ${r.toLocaleString()})`;
+});
+
+document.getElementById('applyRound').addEventListener('click', ()=>{
+  const r = Number(roundTo.value);
+  const rounded = Math.round(estNum / r) * r;
+  estExplain.textContent = `${estNum.toLocaleString()} rounded to nearest ${r.toLocaleString()} → ${rounded.toLocaleString()}`;
+  estNumberEl.textContent = rounded.toLocaleString('en-IN');
+  playSnap();
+  localStorage.setItem('complete_est','1');
+  updateProgress();
+});
+
+/* ========== Operation Machine (complete + polished) ========== */
+const opA = document.getElementById('opA'), opB = document.getElementById('opB'), opType = document.getElementById('opType'), opSteps = document.getElementById('opSteps');
+
+document.getElementById('computeOp').addEventListener('click', async ()=>{
+  const aRaw = opA.value.trim();
+  const bRaw = opB.value.trim();
+  const a = Number(aRaw);
+  const b = Number(bRaw);
+  const t = opType.value;
+
+  if(aRaw === '' || bRaw === '' || !isFinite(a) || !isFinite(b)){
+    showToast('Enter valid numbers in both fields', false); playBuzz(); return;
+  }
+  if((t === '/' && Number(b) === 0)){
+    showToast('Division by zero is not allowed', false); playBuzz(); return;
+  }
+
+  opSteps.textContent = 'Computing...';
+  playClick();
+
+  // step animation
+  await sleep(250);
+  opSteps.innerHTML = `Step 1: Inputs → <b>${a.toLocaleString()}</b> ${t} <b>${b.toLocaleString()}</b>`;
+  playTone(600,0.06);
+  await sleep(420);
+
+  let res;
+  if(t === '+') res = a + b;
+  if(t === '-') res = a - b;
+  if(t === '*') res = a * b;
+  if(t === '/') res = a / b;
+
+  // nicer formatting for division
+  const resultText = (t === '/') ? (Number.isFinite(res) ? res.toFixed(4) : '∞') : res;
+  await sleep(220);
+  opSteps.innerHTML += `<br>Step 2: Result → <b>${resultText.toString()}</b>`;
+  playApplause();
+  localStorage.setItem('complete_op','1');
+  updateProgress();
+});
+
+/* ========== Init & final wiring ========== */
+function init(){
+  newCompare();
+  generateDigits(); renderDigits();
+  renderPV();
+  renderEst();
+  updateProgress();
+
+  // keyboard quicknav (1..5)
+  document.addEventListener('keydown', (e)=>{
+    if(e.key >= '1' && e.key <= '5'){
+      const idx = Number(e.key) - 1;
+      if(panes[idx]) showPane(panes[idx]);
+    }
+  });
+
+  // ensure audio context resumes on first gesture (mobile autoplay policy)
+  window.addEventListener('pointerdown', ()=> { if(ctx.state === 'suspended') ctx.resume(); }, {once:true});
+}
+init();
+
+/* expose showToast for other modules if needed */
+window.showToast = showToast;
+</script>
+</body>
+</html>
